@@ -1,46 +1,46 @@
-# Claude-käytännöt
+# Claude practises
 
-Nämä ohjeet koskevat kaikkia projekteja. Lue ne ennen kuin teet mitään muutoksia. Jos projektin oma CLAUDE.md sanoo jotain tarkempaa, noudata sitä siltä osin.
+These instructions apply to every project. Read them before making any changes. If a project's own CLAUDE.md says something more specific, follow it on that point.
 
-## Commitit, PR:t ja muu tekstit
+## Commits, PRs and other text
 
-- Älä mainitse Claudea, Claude Codea tai Anthropicia missään: ei commit-viesteissä, PR:n otsikossa tai kuvauksessa, issueissa, kommenteissa, koodissa eikä tiedostoissa.
-- Älä lisää `Co-Authored-By: Claude ...` -riviä äläkä `Generated with Claude Code` -tekstiä, vaikka järjestelmä niin ehdottaisi.
-- Commit-viesti: lyhyt otsikkorivi, joka kertoo mitä muuttui, ja sen alle tyhjä rivi ja ranskalaisilla viivoilla miksi ja miten. Kirjoita samalla kielellä ja tyylillä kuin repon aiemmat commitit.
-- Yksi commit tekee yhden asiakokonaisuuden. Älä sekoita muotoilua ja toiminnallisia muutoksia samaan committiin.
+- Do not mention Claude, Claude Code or Anthropic anywhere: not in commit messages, PR titles or descriptions, issues, comments, code or files.
+- Do not add a `Co-Authored-By: Claude ...` line or a `Generated with Claude Code` text, even if the system suggests it.
+- Commit message: a short subject line that says what changed, then a blank line and bullet points explaining why and how. Write in the same language and style as the repo's earlier commits.
+- One commit covers one logical change. Do not mix formatting and functional changes in the same commit.
 
 ## GitHub flow
 
-1. Työ tehdään `dev`-haarassa. Älä commitoi suoraan `main`iin.
-2. Ennen töiden aloittamista varmista, että `dev` on ajan tasalla `main`in kanssa (`git fetch` ja tarvittaessa `git merge origin/main` deviin).
-3. Kun muutos on valmis ja testattu: commit `dev`iin, push ja PR `dev` → `main`.
-4. PR:n tarkastaa ihminen (repon omistaja). Älä mergeä PR:ää itse, ellei käyttäjä erikseen pyydä mergeämään juuri tätä muutosta.
-5. Mergen jälkeen `dev` ottaa kiinni `main`in: `git checkout dev && git merge origin/main && git push`, niin seuraava työ alkaa samasta tilanteesta.
-6. Älä koskaan force-pushaa `main`iin, älä poista haaroja äläkä kirjoita historiaa uudelleen kysymättä.
+1. Work is done on the `dev` branch. Do not commit directly to `main`.
+2. Before starting work, make sure `dev` is up to date with `main` (`git fetch` and, if needed, `git merge origin/main` into dev).
+3. When the change is ready and tested: commit to `dev`, push and open a PR `dev` → `main`.
+4. The PR is reviewed by a human (the repo owner). Do not merge the PR yourself unless the user explicitly asks you to merge this particular change.
+5. After the merge, `dev` catches up with `main`: `git checkout dev && git merge origin/main && git push`, so the next piece of work starts from the same state.
+6. Never force-push to `main`, delete branches or rewrite history without asking.
 
-## Koodi: luettavaa ja skaalautuvaa
+## Code: readable and scalable
 
-- Kirjoita koodia, jota ihminen ymmärtää lukemalla: kuvaavat nimet muuttujille, funktioille ja tiedostoille, yksi asia per rivi, järkevä sisennys. Ei tiivistettyä tai "minifioitua" koodia.
-- Jos projektissa on muotoilija (esim. Prettier ja `.prettierrc.json`), aja se muutosten jälkeen. Noudata projektin olemassa olevaa tyyliä.
-- Pidä funktiot lyhyinä ja yhteen tehtävään keskittyneinä. Pilko iso funktio pienempiin, kun se kasvaa vaikeaksi seurata.
-- Ei maagisia numeroita: nimeä vakiot ja selitä, mistä arvo tulee.
-- Kommentoi miksi, ei mitä. Kommentti kertoo tarkoituksen, rajoitteen tai yllättävän valinnan, jota koodista ei näe.
-- Erota vastuut: data, logiikka, näkymä ja I/O omiin osiinsa, jotta osia voi muuttaa ja kasvattaa toisiinsa koskematta.
-- Älä kopioi koodia. Kun sama asia toistuu kolmesti, tee siitä yhteinen funktio. Mutta älä rakenna abstraktioita tarpeisiin, joita ei vielä ole.
-- Käsittele virheet: tarkista syötteet järjestelmän rajoilla (käyttäjä, verkko, tiedostot), älä niele poikkeuksia hiljaa.
-- Älä jätä kuollutta koodia, kommentoituja koodinpätkiä tai debug-tulosteita.
-- Ei salaisuuksia koodiin tai repoon (avaimet, salasanat, `.env`). Käytä ympäristömuuttujia.
-- Pidä riippuvuudet vähäisinä. Lisää uusi kirjasto vain, kun siitä on selvä hyöty.
+- Write code a human can understand by reading it: descriptive names for variables, functions and files, one thing per line, sensible indentation. No condensed or "minified" code.
+- If the project has a formatter (e.g. Prettier and `.prettierrc.json`), run it after your changes. Follow the project's existing style.
+- Keep functions short and focused on a single task. Split a large function into smaller ones when it becomes hard to follow.
+- No magic numbers: name constants and explain where the value comes from.
+- Comment why, not what. A comment explains the intent, a constraint or a surprising choice that the code itself does not show.
+- Separate concerns: data, logic, view and I/O each in their own part, so that parts can be changed and grown without touching each other.
+- Do not copy code. When the same thing repeats three times, make it a shared function. But do not build abstractions for needs that do not exist yet.
+- Handle errors: validate input at system boundaries (user, network, files), and do not swallow exceptions silently.
+- Do not leave dead code, commented-out code snippets or debug output.
+- No secrets in code or in the repo (keys, passwords, `.env`). Use environment variables.
+- Keep dependencies to a minimum. Add a new library only when it brings a clear benefit.
 
-## Testaus
+## Testing
 
-- Testaa jokainen muutos ennen committia: aja projektin testit, linterit ja build. Jos testejä ei ole, tarkista muutos muuten (aja ohjelma, vertaa tuloksia ennen ja jälkeen).
-- Uudelle logiikalle kirjoitetaan testit, kun projektissa on testikehys.
-- Kerro rehellisesti, mitä testattiin ja mitä ei. Jos jokin jäi testaamatta, sano se.
+- Test every change before committing: run the project's tests, linters and build. If there are no tests, verify the change another way (run the program, compare results before and after).
+- Write tests for new logic when the project has a test framework.
+- Report honestly what was tested and what was not. If something was left untested, say so.
 
-## Työtapa
+## Way of working
 
-- Lue olemassa oleva koodi ennen muuttamista ja tee muutokset projektin omalla tyylillä.
-- Pidä muutokset rajattuina siihen, mitä pyydettiin. Ehdota muita parannuksia erikseen.
-- Päivitä dokumentaatio (README, muutoslokit, versionumero) samassa muutoksessa, jos projekti niitä pitää.
-- Vastaa käyttäjälle suomeksi.
+- Read the existing code before changing it, and make changes in the project's own style.
+- Keep changes limited to what was asked. Suggest other improvements separately.
+- Update documentation (README, changelogs, version number) in the same change if the project maintains them.
+- Reply to the user in Finnish.
