@@ -36,6 +36,7 @@ These instructions apply to every project. Read them before making any changes. 
 
 - Test every change before committing: run the project's tests, linters and build. If there are no tests, verify the change another way (run the program, compare results before and after).
 - Write tests for new logic when the project has a test framework.
+- For anything that runs in a browser, always test with Playwright. If Playwright is not installed and it is needed, install it.
 - Report honestly what was tested and what was not. If something was left untested, say so.
 
 ## Way of working
