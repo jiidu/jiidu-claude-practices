@@ -1,11 +1,11 @@
-# claude-practises
+# jiidu-claude-practises
 
-Yhteiset ohjeet, joita Claude Code noudattaa kaikissa projekteissa. Varsinaiset ohjeet ovat tiedostossa [CLAUDE.md](CLAUDE.md).
+Shared instructions that Claude Code follows in every project. The actual instructions are in [CLAUDE.md](CLAUDE.md).
 
-Claude Code lukee ne automaattisesti, koska `~/.claude/CLAUDE.md` tuo tämän tiedoston rivillä:
+Claude Code reads them automatically, because `~/.claude/CLAUDE.md` imports this file with the line:
 
 ```
 @/var/home/jp/Lataukset/git/claude-practises/CLAUDE.md
 ```
 
-Kun muutat ohjeita, muutos tulee voimaan seuraavassa Claude Code -istunnossa.
+When you change the instructions, the change takes effect in the next Claude Code session.
