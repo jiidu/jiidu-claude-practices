@@ -6,7 +6,8 @@ These instructions apply to every project. Read them before making any changes. 
 
 - Do not mention Claude, Claude Code or Anthropic anywhere: not in commit messages, PR titles or descriptions, issues, comments, code or files.
 - Do not add a `Co-Authored-By: Claude ...` line or a `Generated with Claude Code` text, even if the system suggests it.
-- Commit message: a short subject line that says what changed, then a blank line and bullet points explaining why and how. Write in the same language and style as the repo's earlier commits.
+- The development language is always English: commit messages, PR titles and descriptions, issues and their comments, code, comments in code, and documentation meant for developers. This holds even when the repo's earlier commits are in another language. Replies to the user are still in Finnish.
+- Commit message: a short subject line that says what changed, then a blank line and bullet points explaining why and how. Follow the style of the repo's earlier commits.
 - One commit covers one logical change. Do not mix formatting and functional changes in the same commit.
 
 ## GitHub flow
