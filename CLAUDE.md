@@ -27,7 +27,7 @@ These instructions apply to every project. Read them before making any changes. 
 - No magic numbers: name constants and explain where the value comes from.
 - Comment why, not what. A comment explains the intent, a constraint or a surprising choice that the code itself does not show.
 - Separate concerns: data, logic, view and I/O each in their own part, so that parts can be changed and grown without touching each other.
-- Do not copy code. When the same thing repeats three times, make it a shared function. But do not build abstractions for needs that do not exist yet.
+- Do not write repeating code. Before writing something, check whether the project already has a function that does it, and use that. When the same logic is needed a second time, move it into one shared function instead of copying it; when only the values differ, put the values in a table or pass them as parameters. If the code you are changing already repeats itself, remove that repetition as part of the change. But do not build abstractions for needs that do not exist yet.
 - Handle errors: validate input at system boundaries (user, network, files), and do not swallow exceptions silently.
 - Do not leave dead code, commented-out code snippets or debug output.
 - No secrets in code or in the repo (keys, passwords, `.env`). Use environment variables.
