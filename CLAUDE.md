@@ -12,12 +12,27 @@ These instructions apply to every project. Read them before making any changes. 
 
 ## GitHub flow
 
-1. Work is done on the `dev` branch. Do not commit directly to `main`.
+There are two routes to `main`. Choose one before starting work:
+
+- Small change: `dev` → PR → `main`.
+- Larger change: own branch → PR → `dev` → PR → `main`.
+
+A change is larger if at least one of these is true:
+
+- It will not be finished in one session.
+- It changes the structure, a data format or a major dependency.
+- It is an experiment that may be discarded.
+- `dev` already has other unfinished work.
+
+If it is unclear which route fits, ask the user before starting.
+
+1. Do not commit directly to `main`.
 2. Before starting work, make sure `dev` is up to date with `main` (`git fetch` and, if needed, `git merge origin/main` into dev).
-3. When the change is ready and tested: commit to `dev`, push and open a PR `dev` → `main`.
-4. The PR is reviewed by a human (the repo owner). Do not merge the PR yourself unless the user explicitly asks you to merge this particular change.
-5. After the merge, `dev` catches up with `main`: `git checkout dev && git merge origin/main && git push`, so the next piece of work starts from the same state.
-6. Never force-push to `main`, delete branches or rewrite history without asking.
+3. Small change: when it is ready and tested, commit to `dev`, push and open a PR `dev` → `main`.
+4. Larger change: create a branch from an up-to-date `origin/main`, so it does not pick up unfinished work from `dev`. Give it a descriptive name (e.g. `feature/...`) and commit there. Open a PR to `dev` only when the whole change is ready and tested, so unfinished work never blocks `dev`. The actual review happens in this PR. Once it is merged, open a PR `dev` → `main` right away.
+5. PRs are reviewed by a human (the repo owner). Do not merge a PR yourself unless the user explicitly asks you to merge this particular change.
+6. After a merge to `main`, `dev` catches up with `main`: `git checkout dev && git merge origin/main && git push`, so the next piece of work starts from the same state.
+7. Never force-push to `main`, delete branches or rewrite history without asking.
 
 ## Code: readable and scalable
 
