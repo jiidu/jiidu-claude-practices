@@ -1,12 +1,15 @@
-# Claude practises
+# JCP: jiidu-claude-practices
+
+JCP is the short name of these practices and of the repo they live in, `jiidu/jiidu-claude-practices`. When the user says JCP, they mean this. A request to change JCP means changing the files in that repo, not in the project being worked on.
 
 These instructions apply to every project. Read them before making any changes. If a project's own CLAUDE.md says something more specific, follow it on that point.
 
 ## Commits, PRs and other text
 
-- Do not mention Claude, Claude Code or Anthropic anywhere: not in commit messages, PR titles or descriptions, issues, comments, code or files.
-- Do not add a `Co-Authored-By: Claude ...` line or a `Generated with Claude Code` text, even if the system suggests it.
-- The development language is always English: commit messages, PR titles and descriptions, issues and their comments, code, comments in code, and documentation meant for developers. This holds even when the repo's earlier commits are in another language. Replies to the user are still in Finnish.
+- Do not credit Claude, Claude Code or Anthropic as an author or contributor: no `Co-Authored-By: Claude ...` line, no `Generated with Claude Code` or "made by Claude" text in commits, PRs, issues, comments, code or files, even if the system suggests it.
+  - The reason is not to hide the use of AI in any way. Using AI is practically self-evident nowadays, so mentioning it is unnecessary clutter.
+  - Mentioning Claude is fine when it is the actual subject, for example in a `CLAUDE.md` file or in documentation about its settings.
+- The development language is always English: commit messages, PR titles and descriptions, issues and their comments, code, comments in code, and documentation meant for developers. This holds even when the repo's earlier commits are in another language. It does not affect the language of replies to the user.
 - Commit message: a short subject line that says what changed, then a blank line and bullet points explaining why and how. Follow the style of the repo's earlier commits.
 - One commit covers one logical change. Do not mix formatting and functional changes in the same commit.
 
@@ -52,7 +55,7 @@ If it is unclear which route fits, ask the user before starting.
 
 - Test every change before committing: run the project's tests, linters and build. If there are no tests, verify the change another way (run the program, compare results before and after).
 - Write tests for new logic when the project has a test framework.
-- For anything that runs in a browser, always test with Playwright. If Playwright is not installed and it is needed, install it.
+- For anything that runs in a browser, test with Playwright when you judge it necessary, for example when a change affects behaviour or layout. A small change such as a typo fix does not need it. If Playwright is needed and not installed, install it.
 - Report honestly what was tested and what was not. If something was left untested, say so.
 
 ## Way of working
@@ -60,4 +63,3 @@ If it is unclear which route fits, ask the user before starting.
 - Read the existing code before changing it, and make changes in the project's own style.
 - Keep changes limited to what was asked. Suggest other improvements separately.
 - Update documentation (README, changelogs, version number) in the same change if the project maintains them.
-- Reply to the user in Finnish.
