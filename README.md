@@ -45,6 +45,7 @@ There is research behind this too. [A 2026 study](https://arxiv.org/abs/2602.119
 - **Don't repeat yourself** without a very good reason, and don't build abstractions nobody needs yet.
 - **Test before you commit,** and be honest about what wasn't tested.
 - **Measure performance** before and after larger changes.
+- **No secrets or personal information** without your clear confirmation.
 - **A human reviews every PR.** Nothing goes straight to `main`.
 - **Ask before contributing upstream.** Claude never opens a PR from a fork to the original project without your approval.
 - **Keep improving.** When you find yourself repeating an instruction, Claude suggests adding it to JCP. You decide.
