@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """PreToolUse hook that guards the GitHub flow described in CLAUDE.md.
 
+It also asks before git commands that throw away uncommitted work, and before
+opening a PR to a repository that is not the user's own.
+
 Reads the pending Bash call as JSON from stdin and answers with a permission
 decision. It catches mistakes, not deliberate evasion: git commands hidden in
 scripts, aliases or `bash -c` strings are not recognised.
@@ -24,7 +27,13 @@ ENV_ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 
 GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 PUSH_OPTIONS_WITH_VALUE = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
-NEW_BRANCH_OPTIONS = {"-b", "-B", "-c", "-C", "--create", "--force-create"}
+NEW_BRANCH_OPTIONS = {"-b", "-B", "-c", "-C", "--create", "--force-create", "--orphan"}
+
+REPO_OPTIONS = ("--repo", "-R")
+# Leaves room for the other checks within the 10 s hook timeout in the README.
+GH_TIMEOUT_SECONDS = 4
+
+DISCARDS_CHANGES = (ASK, "This throws away uncommitted changes, which git cannot bring back.")
 
 
 def split_commands(command_line):
@@ -90,6 +99,12 @@ class Repository:
             for reference in references
         )
 
+    def is_revision(self, name):
+        return bool(self._git("rev-parse", "--verify", "--quiet", f"{name}^{{commit}}"))
+
+    def has_path(self, path):
+        return os.path.exists(os.path.join(self.directory, path))
+
     def follow_checkout(self, arguments):
         """Remember a branch switch made earlier in the same command line."""
         for option, value in zip(arguments, arguments[1:]):
@@ -130,7 +145,7 @@ def check_push(arguments, repository):
         targets |= {name for name in PROTECTED_BRANCHES if repository.has_branch(name)}
     protected_targets = ", ".join(sorted(targets & PROTECTED_BRANCHES))
 
-    is_forced = (
+    rewrites_history = (
         any(argument.startswith("--force") for argument in arguments)
         or "--mirror" in arguments
         or has_short_flag(arguments, "f")
@@ -142,11 +157,11 @@ def check_push(arguments, repository):
         or any(refspec.startswith(":") for refspec in refspecs)
     )
 
-    if protected_targets and (is_forced or is_deletion):
+    if protected_targets and (rewrites_history or is_deletion):
         return DENY, f"Never force-push to or delete {protected_targets}."
     if protected_targets and repository.has_branch(WORK_BRANCH):
         return DENY, f"Do not push to {protected_targets}. Push {WORK_BRANCH} and open a PR."
-    if is_forced:
+    if rewrites_history:
         return ASK, "Force-push rewrites the history of the remote branch."
     if is_deletion:
         return ASK, "This deletes a remote branch."
@@ -158,7 +173,125 @@ def check_branch(arguments, repository):
     return (ASK, "This deletes a local branch.") if is_deletion else None
 
 
-CHECKS = {"commit": check_commit, "push": check_push, "branch": check_branch}
+def is_forced(arguments):
+    return "--force" in arguments or has_short_flag(arguments, "f")
+
+
+def check_reset(arguments, repository):
+    return DISCARDS_CHANGES if "--hard" in arguments else None
+
+
+def check_clean(arguments, repository):
+    is_dry_run = "--dry-run" in arguments or has_short_flag(arguments, "n")
+    if is_dry_run or not is_forced(arguments):
+        return None
+    return ASK, "This deletes untracked files, which git cannot bring back."
+
+
+def check_checkout(arguments, repository):
+    if is_forced(arguments):
+        return DISCARDS_CHANGES
+    if NEW_BRANCH_OPTIONS & set(arguments):
+        return None
+    if "--" in arguments:
+        paths = arguments[arguments.index("--") + 1 :]
+        return DISCARDS_CHANGES if paths else None
+
+    positionals = positional_arguments(arguments)
+    if len(positionals) == 1:
+        # Like git, read a single name as a branch or commit first, then as a path.
+        name = positionals[0]
+        restores_files = not repository.is_revision(name) and repository.has_path(name)
+    else:
+        restores_files = len(positionals) > 1
+    return DISCARDS_CHANGES if restores_files else None
+
+
+def check_switch(arguments, repository):
+    discards = is_forced(arguments) or "--discard-changes" in arguments
+    return DISCARDS_CHANGES if discards else None
+
+
+def check_restore(arguments, repository):
+    is_staged = "--staged" in arguments or has_short_flag(arguments, "S")
+    is_worktree = "--worktree" in arguments or has_short_flag(arguments, "W")
+    # Unstaging alone leaves the files as they are.
+    return None if is_staged and not is_worktree else DISCARDS_CHANGES
+
+
+def check_stash(arguments, repository):
+    if arguments and arguments[0] in {"drop", "clear"}:
+        return ASK, "This deletes stashed changes."
+    return None
+
+
+CHECKS = {
+    "branch": check_branch,
+    "checkout": check_checkout,
+    "clean": check_clean,
+    "commit": check_commit,
+    "push": check_push,
+    "reset": check_reset,
+    "restore": check_restore,
+    "stash": check_stash,
+    "switch": check_switch,
+}
+
+
+def run_gh(directory, *arguments):
+    """Return the output of a gh command, or an empty string if it fails."""
+    try:
+        result = subprocess.run(
+            ["gh", *arguments],
+            cwd=directory,
+            capture_output=True,
+            text=True,
+            timeout=GH_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def named_repository(arguments):
+    """Return the value of --repo or -R, or None if neither is given."""
+    for index, argument in enumerate(arguments):
+        if argument in REPO_OPTIONS:
+            return "".join(arguments[index + 1 : index + 2])
+        if argument.startswith("--repo="):
+            return argument.removeprefix("--repo=")
+        if re.match(r"^-R.", argument):
+            return argument.removeprefix("-R").removeprefix("=")
+    return None
+
+
+def is_own_repository(name, directory):
+    """Tell whether OWNER/REPO, or a URL ending in it, belongs to the gh user."""
+    user = run_gh(directory, "config", "get", "-h", "github.com", "user")
+    owner = name.rstrip("/").split("/")[-2:-1]
+    return bool(user) and owner == [user]
+
+
+def check_gh(arguments, environment, directory):
+    if positional_arguments(arguments, REPO_OPTIONS)[:2] not in (["pr", "create"], ["pr", "new"]):
+        return None
+
+    target = named_repository(arguments) or environment.get("GH_REPO")
+    if target:
+        if is_own_repository(target, directory):
+            return None
+        return ASK, f"This opens a PR to {target}, which is not your own repo."
+
+    # Without --repo, gh may pick the original project of a fork as the target.
+    description = run_gh(directory, "repo", "view", "--json", "nameWithOwner,isFork")
+    if not description:
+        return ASK, "Could not find out which repo this PR goes to. Name it with --repo."
+    repository = json.loads(description)
+    if repository["isFork"]:
+        return ASK, "This repo is a fork, so the PR may go to the original project. Name the target with --repo."
+    if not is_own_repository(repository["nameWithOwner"], directory):
+        return ASK, f"This opens a PR to {repository['nameWithOwner']}, which is not your own repo."
+    return None
 
 
 def parse_git_command(words, directory):
@@ -178,14 +311,22 @@ def evaluate(command_line, directory):
     repositories = {}
     findings = []
     for words in split_commands(command_line):
+        environment = dict(os.environ)
         while words and ENV_ASSIGNMENT.match(words[0]):
+            name, value = words[0].split("=", 1)
+            environment[name] = value
             words = words[1:]
         if not words:
             continue
         if words[0] == "cd" and len(words) > 1:
             directory = os.path.join(directory, os.path.expanduser(words[-1]))
             continue
-        if os.path.basename(words[0]) != "git":
+        program = os.path.basename(words[0])
+        if program == "gh":
+            finding = check_gh(words[1:], environment, directory)
+            if finding:
+                findings.append(finding)
+        if program != "git":
             continue
 
         git_directory, subcommand, arguments = parse_git_command(words, directory)
@@ -194,12 +335,12 @@ def evaluate(command_line, directory):
             repositories[path] = Repository(path)
         repository = repositories[path]
 
-        if subcommand in {"checkout", "switch"}:
-            repository.follow_checkout(arguments)
-        elif subcommand in CHECKS:
+        if subcommand in CHECKS:
             finding = CHECKS[subcommand](arguments, repository)
             if finding:
                 findings.append(finding)
+        if subcommand in {"checkout", "switch"}:
+            repository.follow_checkout(arguments)
 
     denials = [finding for finding in findings if finding[0] == DENY]
     return next(iter(denials or findings), None)

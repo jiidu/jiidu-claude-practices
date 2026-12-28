@@ -21,7 +21,7 @@ So that Claude does not have to be told the same things every time:
 
 - Write readable code that scales.
 - Comment it well.
-- Follow my Git flow.
+- Use the best Git practices for the project's structure and size.
 - Test properly.
 
 Without shared instructions, these have to be repeated in every project and every new session, and whatever is left unsaid is left to chance. JCP says them once. Every project then starts from the same standard, and a request can be about the work itself.
@@ -36,9 +36,12 @@ Without shared instructions, these have to be repeated in every project and ever
 ## The practices in short
 
 - **Readable code first.** Descriptive names, short functions, comments that explain why.
-- **No repetition without a reason,** and no abstractions for needs that do not exist yet.
+- **No repetition in code unless it is very well justified,** and no abstractions for needs that do not exist yet.
 - **Test before committing,** and say honestly what was not tested.
+- **Measure performance in larger changes,** and compare it to the starting point.
 - **A human reviews every PR.** Nothing goes straight to `main`.
+- **JCP improves itself.** When the same instruction keeps coming up, Claude suggests adding it, and you decide.
+- **Forks stay quiet.** No PR goes to the original project unless you confirm that particular PR.
 - **No AI credit lines.** Not to hide anything: using AI is practically self-evident nowadays, so the mention is only clutter.
 
 Changes reach `main` by one of two routes:
@@ -103,8 +106,11 @@ Instructions can be forgotten, a hook cannot. The git guard checks each shell co
 | Force-push to `main` or `master`, or delete it on the remote | Denied |
 | Any other force-push | Asks you first |
 | Delete any other branch | Asks you first |
+| Throw away uncommitted work: `git reset --hard`, `git clean -f`, `git checkout -- <file>`, `git restore <file>`, a forced branch switch | Asks you first |
+| Delete stashed work: `git stash drop`, `git stash clear` | Asks you first |
+| `gh pr create` to a repo that is not your own, or from a fork without naming the target with `--repo` | Asks you first |
 
-It catches mistakes, not deliberate evasion: git commands inside scripts, aliases or `bash -c` strings are not recognised. Commands you run in your own terminal are not affected.
+It catches mistakes, not deliberate evasion: git commands inside scripts, aliases or `bash -c` strings are not recognised, nor are PRs opened with `gh api`. Commands you run in your own terminal are not affected.
 
 Run the tests with:
 
