@@ -21,7 +21,7 @@ So that Claude does not have to be told the same things every time:
 
 - Write readable code that scales.
 - Comment it well.
-- Follow my Git flow.
+- Use the best Git practices for the project's structure and size.
 - Test properly.
 
 Without shared instructions, these have to be repeated in every project and every new session, and whatever is left unsaid is left to chance. JCP says them once. Every project then starts from the same standard, and a request can be about the work itself.
