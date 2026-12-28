@@ -1,6 +1,8 @@
 <div align="center">
 
-# jiidu-claude-practices
+# JCP
+
+### jiidu-claude-practices
 
 **One set of working practices for Claude Code, shared by every project.**
 
@@ -13,7 +15,7 @@
 
 ---
 
-Without shared instructions, every project needs the same reminders again: which branch to use, how to write a commit message, when to test. This repo keeps them in one place, in two layers:
+Without shared instructions, every project needs the same reminders again: which branch to use, how to write a commit message, when to test. JCP keeps them in one place, in two layers:
 
 | Layer | File | What it does |
 | --- | --- | --- |

@@ -1,4 +1,6 @@
-# Claude practices
+# JCP: jiidu-claude-practices
+
+JCP is the short name of these practices and of the repo they live in, `jiidu/jiidu-claude-practices`. When the user says JCP, they mean this. A request to change JCP means changing the files in that repo, not in the project being worked on.
 
 These instructions apply to every project. Read them before making any changes. If a project's own CLAUDE.md says something more specific, follow it on that point.
 
