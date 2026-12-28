@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """PreToolUse hook that guards the GitHub flow described in CLAUDE.md.
 
+It also asks before git commands that throw away uncommitted work.
+
 Reads the pending Bash call as JSON from stdin and answers with a permission
 decision. It catches mistakes, not deliberate evasion: git commands hidden in
 scripts, aliases or `bash -c` strings are not recognised.
@@ -24,7 +26,9 @@ ENV_ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 
 GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 PUSH_OPTIONS_WITH_VALUE = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
-NEW_BRANCH_OPTIONS = {"-b", "-B", "-c", "-C", "--create", "--force-create"}
+NEW_BRANCH_OPTIONS = {"-b", "-B", "-c", "-C", "--create", "--force-create", "--orphan"}
+
+DISCARDS_CHANGES = (ASK, "This throws away uncommitted changes, which git cannot bring back.")
 
 
 def split_commands(command_line):
@@ -90,6 +94,12 @@ class Repository:
             for reference in references
         )
 
+    def is_revision(self, name):
+        return bool(self._git("rev-parse", "--verify", "--quiet", f"{name}^{{commit}}"))
+
+    def has_path(self, path):
+        return os.path.exists(os.path.join(self.directory, path))
+
     def follow_checkout(self, arguments):
         """Remember a branch switch made earlier in the same command line."""
         for option, value in zip(arguments, arguments[1:]):
@@ -130,7 +140,7 @@ def check_push(arguments, repository):
         targets |= {name for name in PROTECTED_BRANCHES if repository.has_branch(name)}
     protected_targets = ", ".join(sorted(targets & PROTECTED_BRANCHES))
 
-    is_forced = (
+    rewrites_history = (
         any(argument.startswith("--force") for argument in arguments)
         or "--mirror" in arguments
         or has_short_flag(arguments, "f")
@@ -142,11 +152,11 @@ def check_push(arguments, repository):
         or any(refspec.startswith(":") for refspec in refspecs)
     )
 
-    if protected_targets and (is_forced or is_deletion):
+    if protected_targets and (rewrites_history or is_deletion):
         return DENY, f"Never force-push to or delete {protected_targets}."
     if protected_targets and repository.has_branch(WORK_BRANCH):
         return DENY, f"Do not push to {protected_targets}. Push {WORK_BRANCH} and open a PR."
-    if is_forced:
+    if rewrites_history:
         return ASK, "Force-push rewrites the history of the remote branch."
     if is_deletion:
         return ASK, "This deletes a remote branch."
@@ -158,7 +168,69 @@ def check_branch(arguments, repository):
     return (ASK, "This deletes a local branch.") if is_deletion else None
 
 
-CHECKS = {"commit": check_commit, "push": check_push, "branch": check_branch}
+def is_forced(arguments):
+    return "--force" in arguments or has_short_flag(arguments, "f")
+
+
+def check_reset(arguments, repository):
+    return DISCARDS_CHANGES if "--hard" in arguments else None
+
+
+def check_clean(arguments, repository):
+    is_dry_run = "--dry-run" in arguments or has_short_flag(arguments, "n")
+    if is_dry_run or not is_forced(arguments):
+        return None
+    return ASK, "This deletes untracked files, which git cannot bring back."
+
+
+def check_checkout(arguments, repository):
+    if is_forced(arguments):
+        return DISCARDS_CHANGES
+    if NEW_BRANCH_OPTIONS & set(arguments):
+        return None
+    if "--" in arguments:
+        paths = arguments[arguments.index("--") + 1 :]
+        return DISCARDS_CHANGES if paths else None
+
+    positionals = positional_arguments(arguments)
+    if len(positionals) == 1:
+        # Like git, read a single name as a branch or commit first, then as a path.
+        name = positionals[0]
+        restores_files = not repository.is_revision(name) and repository.has_path(name)
+    else:
+        restores_files = len(positionals) > 1
+    return DISCARDS_CHANGES if restores_files else None
+
+
+def check_switch(arguments, repository):
+    discards = is_forced(arguments) or "--discard-changes" in arguments
+    return DISCARDS_CHANGES if discards else None
+
+
+def check_restore(arguments, repository):
+    is_staged = "--staged" in arguments or has_short_flag(arguments, "S")
+    is_worktree = "--worktree" in arguments or has_short_flag(arguments, "W")
+    # Unstaging alone leaves the files as they are.
+    return None if is_staged and not is_worktree else DISCARDS_CHANGES
+
+
+def check_stash(arguments, repository):
+    if arguments and arguments[0] in {"drop", "clear"}:
+        return ASK, "This deletes stashed changes."
+    return None
+
+
+CHECKS = {
+    "branch": check_branch,
+    "checkout": check_checkout,
+    "clean": check_clean,
+    "commit": check_commit,
+    "push": check_push,
+    "reset": check_reset,
+    "restore": check_restore,
+    "stash": check_stash,
+    "switch": check_switch,
+}
 
 
 def parse_git_command(words, directory):
@@ -194,12 +266,12 @@ def evaluate(command_line, directory):
             repositories[path] = Repository(path)
         repository = repositories[path]
 
-        if subcommand in {"checkout", "switch"}:
-            repository.follow_checkout(arguments)
-        elif subcommand in CHECKS:
+        if subcommand in CHECKS:
             finding = CHECKS[subcommand](arguments, repository)
             if finding:
                 findings.append(finding)
+        if subcommand in {"checkout", "switch"}:
+            repository.follow_checkout(arguments)
 
     denials = [finding for finding in findings if finding[0] == DENY]
     return next(iter(denials or findings), None)

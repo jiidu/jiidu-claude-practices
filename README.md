@@ -104,6 +104,8 @@ Instructions can be forgotten, a hook cannot. The git guard checks each shell co
 | Force-push to `main` or `master`, or delete it on the remote | Denied |
 | Any other force-push | Asks you first |
 | Delete any other branch | Asks you first |
+| Throw away uncommitted work: `git reset --hard`, `git clean -f`, `git checkout -- <file>`, `git restore <file>`, a forced branch switch | Asks you first |
+| Delete stashed work: `git stash drop`, `git stash clear` | Asks you first |
 
 It catches mistakes, not deliberate evasion: git commands inside scripts, aliases or `bash -c` strings are not recognised. Commands you run in your own terminal are not affected.
 

@@ -78,6 +78,45 @@ class GitGuardTest(unittest.TestCase):
             "git branch -D old; git push origin main": "deny",
         })
 
+    def test_discarding_uncommitted_work(self):
+        with tempfile.TemporaryDirectory() as directory:
+            create_repository(directory, ["dev", "main"])
+            Path(directory, "notes.txt").touch()
+            expectations = {
+                "git reset --hard": "ask",
+                "git reset --hard HEAD~1": "ask",
+                "git reset HEAD notes.txt": None,
+                "git reset --soft HEAD~1": None,
+                "git clean -fd": "ask",
+                "git clean -xdf": "ask",
+                "git clean --force": "ask",
+                "git clean -nfd": None,
+                "git clean -n": None,
+                "git checkout -- .": "ask",
+                "git checkout .": "ask",
+                "git checkout notes.txt": "ask",
+                "git checkout HEAD -- notes.txt": "ask",
+                "git checkout main notes.txt": "ask",
+                "git checkout -f main": "ask",
+                "git checkout main": None,
+                "git checkout HEAD~0": None,
+                "git checkout -b fix origin/main": None,
+                "git checkout unknown": None,
+                "git switch main": None,
+                "git switch --discard-changes main": "ask",
+                "git restore notes.txt": "ask",
+                "git restore --staged notes.txt": None,
+                "git restore -S -W notes.txt": "ask",
+                "git stash": None,
+                "git stash pop": None,
+                "git stash drop": "ask",
+                "git stash clear": "ask",
+                "git commit -m 'Explain git reset --hard'": None,
+            }
+            for command, expected in expectations.items():
+                with self.subTest(command=command):
+                    self.assertEqual(decide(command, directory), expected)
+
     def test_repository_without_dev(self):
         self.assert_decisions(["main"], {
             "git commit -m x": None,
