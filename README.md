@@ -39,6 +39,7 @@ Without shared instructions, these have to be repeated in every project and ever
 - **No repetition without a reason,** and no abstractions for needs that do not exist yet.
 - **Test before committing,** and say honestly what was not tested.
 - **A human reviews every PR.** Nothing goes straight to `main`.
+- **JCP improves itself.** When the same instruction keeps coming up, Claude suggests adding it, and you decide.
 - **No AI credit lines.** Not to hide anything: using AI is practically self-evident nowadays, so the mention is only clutter.
 
 Changes reach `main` by one of two routes:

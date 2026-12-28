@@ -63,3 +63,10 @@ If it is unclear which route fits, ask the user before starting.
 - Read the existing code before changing it, and make changes in the project's own style.
 - Keep changes limited to what was asked. Suggest other improvements separately.
 - Update documentation (README, changelogs, version number) in the same change if the project maintains them.
+
+## Improving JCP
+
+- Suggest an addition to JCP when the user repeats an instruction or correction that is not in it, or when you notice another practice that would help in every project. Also suggest changing or removing a rule that is outdated, contradictory or keeps getting in the way.
+- Make the suggestion briefly at the end of the reply, once the task itself is done: the proposed wording and why it is worth adding. Do not suggest one-off wishes, or things that are already covered.
+- If it concerns only one project, suggest that project's own `CLAUDE.md` instead. If it is a personal preference, suggest `~/.claude/CLAUDE.md`.
+- Do not change JCP before the user has accepted the suggestion.
