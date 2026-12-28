@@ -1,4 +1,4 @@
-# Claude practises
+# Claude practices
 
 These instructions apply to every project. Read them before making any changes. If a project's own CLAUDE.md says something more specific, follow it on that point.
 
