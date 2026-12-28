@@ -5,7 +5,7 @@
 **One set of working practices for Claude Code, shared by every project.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](hooks/git_guard.py)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](hooks/git_guard.py)
 
 [Practices](CLAUDE.md) · [Installation](#installation) · [Git guard](#git-guard) · [Make it your own](#make-it-your-own)
 
@@ -40,7 +40,7 @@ flowchart LR
 
 ## Installation
 
-You need [Claude Code](https://code.claude.com/docs), Git and Python 3.9 or newer.
+You need [Claude Code](https://code.claude.com/docs), Git and Python 3.10 or newer.
 
 **1. Clone the repo**
 
