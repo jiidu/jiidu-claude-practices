@@ -15,6 +15,8 @@ These instructions apply to every project. Read them before making any changes. 
 
 ## GitHub flow
 
+This flow is the default. If it does not fit the structure or size of the project, for example a fork that follows the upstream's rules or a tiny repo without a `dev` branch, use the best Git practices that do fit, and tell the user which ones and why.
+
 There are two routes to `main`. Choose one before starting work:
 
 - Small change: `dev` → PR → `main`.
