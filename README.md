@@ -41,6 +41,7 @@ Without shared instructions, these have to be repeated in every project and ever
 - **Measure performance in larger changes,** and compare it to the starting point.
 - **A human reviews every PR.** Nothing goes straight to `main`.
 - **JCP improves itself.** When the same instruction keeps coming up, Claude suggests adding it, and you decide.
+- **Forks stay quiet.** No PR goes to the original project unless you confirm that particular PR.
 - **No AI credit lines.** Not to hide anything: using AI is practically self-evident nowadays, so the mention is only clutter.
 
 Changes reach `main` by one of two routes:

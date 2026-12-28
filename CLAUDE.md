@@ -17,6 +17,8 @@ These instructions apply to every project. Read them before making any changes. 
 
 This flow is the default. If it does not fit the structure or size of the project, for example a fork that follows the upstream's rules or a tiny repo without a `dev` branch, use the best Git practices that do fit, and tell the user which ones and why.
 
+In a fork, never open a PR to the original project automatically. Ask the user to confirm every such PR separately, showing the target repo, the title and the description. An earlier confirmation does not cover the next PR. `gh pr create` may target the original project by default, so always name the target with `--repo`.
+
 There are two routes to `main`. Choose one before starting work:
 
 - Small change: `dev` → PR → `main`.
