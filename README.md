@@ -15,7 +15,18 @@
 
 ---
 
-Without shared instructions, every project needs the same reminders again: which branch to use, how to write a commit message, when to test. JCP keeps them in one place, in two layers:
+## Why JCP exists
+
+So that Claude does not have to be told the same things every time:
+
+- Write readable code that scales.
+- Comment it well.
+- Follow my Git flow.
+- Test properly.
+
+Without shared instructions, these have to be repeated in every project and every new session, and whatever is left unsaid is left to chance. JCP says them once. Every project then starts from the same standard, and a request can be about the work itself.
+
+## What is in it
 
 | Layer | File | What it does |
 | --- | --- | --- |
