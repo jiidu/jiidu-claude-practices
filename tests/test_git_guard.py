@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -23,11 +24,21 @@ def create_repository(directory, branches):
         git("branch", branch)
 
 
-def decide(command, directory):
+# Stands in for gh, so that the tests need neither a network nor a login.
+FAKE_GH = """#!/bin/sh
+case "$1" in
+    config) echo me ;;
+    repo) [ -n "$FAKE_REPO" ] && echo "$FAKE_REPO" ;;
+esac
+"""
+
+
+def decide(command, directory, environment=None):
     call = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": directory}
     result = subprocess.run(
         [sys.executable, str(HOOK)],
         input=json.dumps(call), capture_output=True, text=True, check=True,
+        env={**os.environ, **(environment or {})},
     )
     if not result.stdout:
         return None
@@ -116,6 +127,44 @@ class GitGuardTest(unittest.TestCase):
             for command, expected in expectations.items():
                 with self.subTest(command=command):
                     self.assertEqual(decide(command, directory), expected)
+
+    def assert_pr_decisions(self, current_repository, expectations):
+        with tempfile.TemporaryDirectory() as directory:
+            fake_gh = Path(directory, "gh")
+            fake_gh.write_text(FAKE_GH)
+            fake_gh.chmod(0o755)
+            environment = {
+                "PATH": f"{directory}{os.pathsep}{os.environ['PATH']}",
+                "FAKE_REPO": json.dumps(current_repository) if current_repository else "",
+            }
+            for command, expected in expectations.items():
+                with self.subTest(repository=current_repository, command=command):
+                    self.assertEqual(decide(command, directory, environment), expected)
+
+    def test_pr_with_a_named_target(self):
+        self.assert_pr_decisions({"nameWithOwner": "me/fork", "isFork": True}, {
+            "gh pr create --repo me/fork --title x": None,
+            "gh pr create --repo=https://github.com/me/fork": None,
+            "GH_REPO=me/fork gh pr create": None,
+            "gh pr create --repo original/project --title x": "ask",
+            "gh pr create -R github.com/original/project": "ask",
+            "gh pr create -Roriginal/project": "ask",
+            "gh pr -R original/project new": "ask",
+            "GH_REPO=original/project gh pr create": "ask",
+            "git push && gh pr create --repo original/project": "ask",
+            "gh pr view --repo original/project": None,
+            "gh pr list": None,
+        })
+
+    def test_pr_without_a_named_target(self):
+        command = "gh pr create --title x"
+        own = {"nameWithOwner": "me/project", "isFork": False}
+        fork = {"nameWithOwner": "me/fork", "isFork": True}
+        original = {"nameWithOwner": "original/project", "isFork": False}
+        self.assert_pr_decisions(own, {command: None})
+        self.assert_pr_decisions(fork, {command: "ask"})
+        self.assert_pr_decisions(original, {command: "ask"})
+        self.assert_pr_decisions(None, {command: "ask"})
 
     def test_repository_without_dev(self):
         self.assert_decisions(["main"], {

@@ -108,8 +108,9 @@ Instructions can be forgotten, a hook cannot. The git guard checks each shell co
 | Delete any other branch | Asks you first |
 | Throw away uncommitted work: `git reset --hard`, `git clean -f`, `git checkout -- <file>`, `git restore <file>`, a forced branch switch | Asks you first |
 | Delete stashed work: `git stash drop`, `git stash clear` | Asks you first |
+| `gh pr create` to a repo that is not your own, or from a fork without naming the target with `--repo` | Asks you first |
 
-It catches mistakes, not deliberate evasion: git commands inside scripts, aliases or `bash -c` strings are not recognised. Commands you run in your own terminal are not affected.
+It catches mistakes, not deliberate evasion: git commands inside scripts, aliases or `bash -c` strings are not recognised, nor are PRs opened with `gh api`. Commands you run in your own terminal are not affected.
 
 Run the tests with:
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """PreToolUse hook that guards the GitHub flow described in CLAUDE.md.
 
-It also asks before git commands that throw away uncommitted work.
+It also asks before git commands that throw away uncommitted work, and before
+opening a PR to a repository that is not the user's own.
 
 Reads the pending Bash call as JSON from stdin and answers with a permission
 decision. It catches mistakes, not deliberate evasion: git commands hidden in
@@ -27,6 +28,10 @@ ENV_ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 PUSH_OPTIONS_WITH_VALUE = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
 NEW_BRANCH_OPTIONS = {"-b", "-B", "-c", "-C", "--create", "--force-create", "--orphan"}
+
+REPO_OPTIONS = ("--repo", "-R")
+# Leaves room for the other checks within the 10 s hook timeout in the README.
+GH_TIMEOUT_SECONDS = 4
 
 DISCARDS_CHANGES = (ASK, "This throws away uncommitted changes, which git cannot bring back.")
 
@@ -233,6 +238,62 @@ CHECKS = {
 }
 
 
+def run_gh(directory, *arguments):
+    """Return the output of a gh command, or an empty string if it fails."""
+    try:
+        result = subprocess.run(
+            ["gh", *arguments],
+            cwd=directory,
+            capture_output=True,
+            text=True,
+            timeout=GH_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def named_repository(arguments):
+    """Return the value of --repo or -R, or None if neither is given."""
+    for index, argument in enumerate(arguments):
+        if argument in REPO_OPTIONS:
+            return "".join(arguments[index + 1 : index + 2])
+        if argument.startswith("--repo="):
+            return argument.removeprefix("--repo=")
+        if re.match(r"^-R.", argument):
+            return argument.removeprefix("-R").removeprefix("=")
+    return None
+
+
+def is_own_repository(name, directory):
+    """Tell whether OWNER/REPO, or a URL ending in it, belongs to the gh user."""
+    user = run_gh(directory, "config", "get", "-h", "github.com", "user")
+    owner = name.rstrip("/").split("/")[-2:-1]
+    return bool(user) and owner == [user]
+
+
+def check_gh(arguments, environment, directory):
+    if positional_arguments(arguments, REPO_OPTIONS)[:2] not in (["pr", "create"], ["pr", "new"]):
+        return None
+
+    target = named_repository(arguments) or environment.get("GH_REPO")
+    if target:
+        if is_own_repository(target, directory):
+            return None
+        return ASK, f"This opens a PR to {target}, which is not your own repo."
+
+    # Without --repo, gh may pick the original project of a fork as the target.
+    description = run_gh(directory, "repo", "view", "--json", "nameWithOwner,isFork")
+    if not description:
+        return ASK, "Could not find out which repo this PR goes to. Name it with --repo."
+    repository = json.loads(description)
+    if repository["isFork"]:
+        return ASK, "This repo is a fork, so the PR may go to the original project. Name the target with --repo."
+    if not is_own_repository(repository["nameWithOwner"], directory):
+        return ASK, f"This opens a PR to {repository['nameWithOwner']}, which is not your own repo."
+    return None
+
+
 def parse_git_command(words, directory):
     """Return (directory, subcommand, arguments) of a git command."""
     index = 1
@@ -250,14 +311,22 @@ def evaluate(command_line, directory):
     repositories = {}
     findings = []
     for words in split_commands(command_line):
+        environment = dict(os.environ)
         while words and ENV_ASSIGNMENT.match(words[0]):
+            name, value = words[0].split("=", 1)
+            environment[name] = value
             words = words[1:]
         if not words:
             continue
         if words[0] == "cd" and len(words) > 1:
             directory = os.path.join(directory, os.path.expanduser(words[-1]))
             continue
-        if os.path.basename(words[0]) != "git":
+        program = os.path.basename(words[0])
+        if program == "gh":
+            finding = check_gh(words[1:], environment, directory)
+            if finding:
+                findings.append(finding)
+        if program != "git":
             continue
 
         git_directory, subcommand, arguments = parse_git_command(words, directory)
