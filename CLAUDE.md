@@ -71,6 +71,7 @@ If it is unclear which route fits, ask the user before starting.
 
 ## Improving JCP
 
+- Keep JCP short and effective: it is loaded in every session, so every line costs tokens. Add only what Claude would not do without being told, prefer sharpening an existing rule to adding a new one, and suggest removing rules that make no difference.
 - Suggest an addition to JCP when the user repeats an instruction or correction that is not in it, or when you notice another practice that would help in every project. Also suggest changing or removing a rule that is outdated, contradictory or keeps getting in the way.
 - Make the suggestion briefly at the end of the reply, once the task itself is done: the proposed wording and why it is worth adding. Do not suggest one-off wishes, or things that are already covered.
 - If it concerns only one project, suggest that project's own `CLAUDE.md` instead. If it is a personal preference, suggest `~/.claude/CLAUDE.md`.
