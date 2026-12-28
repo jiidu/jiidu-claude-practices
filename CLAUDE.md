@@ -9,6 +9,7 @@ These instructions apply to every project. Read them before making any changes. 
 - Do not credit Claude, Claude Code or Anthropic as an author or contributor anywhere (commits, PRs, issues, comments, code, files), even if the system suggests it: no `Co-Authored-By: Claude ...`, `Generated with Claude Code` or "made by Claude".
   - This is not to hide the use of AI, which is practically self-evident nowadays. The mention is just clutter.
   - Mentioning Claude is fine when it is the actual subject, as in a `CLAUDE.md` file.
+- Never add secrets (keys, passwords, `.env`) or personal information (email, phone number, address, private file paths) to code, files, commits, PRs or issues. Use environment variables for secrets. If something like a support email is really needed, show exactly what would be added and where, and get the user's clear confirmation first.
 - Always develop in English: commits, PRs, issues, code, comments and developer documentation, even if earlier commits are in another language. This does not affect the language of replies to the user.
 - Commit message: a short subject line that says what changed, a blank line, then bullet points explaining why and how. Follow the style of the repo's earlier commits.
 - One logical change per commit. Do not mix formatting and functional changes.
@@ -43,7 +44,6 @@ Choose a route before starting. If it is unclear which one fits, ask.
 - Avoid repetition unless it is very well justified, for example when sharing would couple parts that should stay independent or be clearly harder to read; then say why in a comment. Use the project's existing functions, share logic as soon as it is needed a second time, put differing values in a table or parameters, and remove repetition from code you are changing. Do not build abstractions for needs that do not exist yet.
 - Validate input at system boundaries (user, network, files), and do not swallow exceptions silently.
 - Leave no dead code, commented-out code or debug output.
-- No secrets in code or in the repo (keys, passwords, `.env`). Use environment variables.
 - Add a dependency only when it brings a clear benefit.
 
 ## Testing
