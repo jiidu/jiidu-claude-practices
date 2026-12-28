@@ -101,7 +101,7 @@ python3 -m unittest discover -s tests
 
 ## Make it your own
 
-These are one developer's practices, so fork the repo and edit [`CLAUDE.md`](CLAUDE.md) to match how you work. At least change the line that asks for replies in Finnish.
+These are one developer's practices, so fork the repo and edit [`CLAUDE.md`](CLAUDE.md) to match how you work. Keep personal preferences, such as the language Claude replies in, in your own `~/.claude/CLAUDE.md`.
 
 If a single project needs something different, write it in that project's own `CLAUDE.md`. The more specific instruction wins.
 
