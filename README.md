@@ -131,6 +131,10 @@ These practices reflect how one developer works. Fork the repo and edit [`CLAUDE
 - **Personal preferences,** such as the language Claude replies in, belong in your own `~/.claude/CLAUDE.md`.
 - **Project-specific rules** belong in that project's `CLAUDE.md`. They take priority over JCP.
 
+## Contributing
+
+Ideas, code and media are all welcome! I make my projects in the hope that others will enjoy them and find them useful too, so feel free to join in. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+
 ## License
 
 [MIT](LICENSE). JCP is a personal project and isn't affiliated with Anthropic.

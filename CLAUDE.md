@@ -35,6 +35,7 @@ Choose a route before starting. If it is unclear which one fits, ask.
 
 - Write code a human can understand by reading it: descriptive names, one thing per line, sensible indentation, nothing condensed or "minified".
 - Follow the project's existing style, and run its formatter after your changes. If it has none, suggest one that suits the language, such as Prettier for web projects.
+- README files do not need to follow these formatting and code rules, because they are written for people.
 - Keep functions short and focused on a single task.
 - No magic numbers: name constants and explain where the value comes from.
 - Comment why, not what: the intent, a constraint or a surprising choice that the code does not show.
