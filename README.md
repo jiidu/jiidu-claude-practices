@@ -26,6 +26,12 @@ I got tired of telling Claude the same things in every project:
 
 JCP says it all once. Every session starts from the same standard, so I can get straight to the actual work.
 
+## Short on purpose
+
+Claude reads JCP in every session, so every line uses up tokens. JCP is meant to stay short and earn its place.
+
+There is research behind this too. [A 2026 study](https://arxiv.org/abs/2602.11988) of context files in code repositories found that they raised costs by over 20% on average without generally improving the success rate. Agents did follow the instructions well, though, and the authors consider the files useful for describing non-standard practices. That's what JCP focuses on: how I want things done, not what Claude already knows.
+
 ## What's inside
 
 | Layer | File | What it does |
