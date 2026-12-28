@@ -36,7 +36,7 @@ Without shared instructions, these have to be repeated in every project and ever
 ## The practices in short
 
 - **Readable code first.** Descriptive names, short functions, comments that explain why.
-- **No repetition without a reason,** and no abstractions for needs that do not exist yet.
+- **No repetition in code unless it is very well justified,** and no abstractions for needs that do not exist yet.
 - **Test before committing,** and say honestly what was not tested.
 - **A human reviews every PR.** Nothing goes straight to `main`.
 - **JCP improves itself.** When the same instruction keeps coming up, Claude suggests adding it, and you decide.
