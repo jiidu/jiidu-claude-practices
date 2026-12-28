@@ -38,6 +38,7 @@ Without shared instructions, these have to be repeated in every project and ever
 - **Readable code first.** Descriptive names, short functions, comments that explain why.
 - **No repetition in code unless it is very well justified,** and no abstractions for needs that do not exist yet.
 - **Test before committing,** and say honestly what was not tested.
+- **Measure performance in larger changes,** and compare it to the starting point.
 - **A human reviews every PR.** Nothing goes straight to `main`.
 - **JCP improves itself.** When the same instruction keeps coming up, Claude suggests adding it, and you decide.
 - **No AI credit lines.** Not to hide anything: using AI is practically self-evident nowadays, so the mention is only clutter.

@@ -58,6 +58,7 @@ If it is unclear which route fits, ask the user before starting.
 - Test every change before committing: run the project's tests, linters and build. If there are no tests, verify the change another way (run the program, compare results before and after).
 - Write tests for new logic when the project has a test framework.
 - For anything that runs in a browser, test with Playwright when you judge it necessary, for example when a change affects behaviour or layout. A small change such as a typo fix does not need it. If Playwright is needed and not installed, install it.
+- In larger changes, examine performance and compare it to the starting point. Measure before the change and again after it, in the same way and in the same environment, using what matters in the project (e.g. run time, memory, load time or bundle size). Report both numbers, and explain or fix any clear slowdown.
 - Report honestly what was tested and what was not. If something was left untested, say so.
 
 ## Way of working
