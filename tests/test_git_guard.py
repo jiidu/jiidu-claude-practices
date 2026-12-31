@@ -65,6 +65,51 @@ class GitGuardTest(unittest.TestCase):
             "git switch -c fix && git commit -m x": None,
             "git status": None,
             "echo git commit": None,
+            "git push --tags": None,
+            "git push --tags origin main": "deny",
+            "git push --follow-tags": "deny",
+        })
+
+    def test_prefixed_commands(self):
+        self.assert_decisions(["main", "dev"], {
+            "if true; then git commit -m x; fi": "deny",
+            "for i in 1 2; do git push; done": "deny",
+            "{ git commit -m x; }": "deny",
+            "! git push": "deny",
+            "sudo -u me git commit -m x": "deny",
+            "env -u A B=1 git commit -m x": "deny",
+            "time git commit -m x": "deny",
+            "timeout -k 5 60 git push": "deny",
+            "A=1 nohup /usr/bin/git push": "deny",
+            "sudo git status": None,
+            "timeout 60": None,
+        })
+
+    def test_redirections(self):
+        self.assert_decisions(["main", "dev"], {
+            "git push > log.txt": "deny",
+            "git push origin 2>&1 | tail": "deny",
+            "git push origin 2>/dev/null": "deny",
+            "git status > main": None,
+        })
+
+    def test_line_continuations(self):
+        self.assert_decisions(["dev", "main"], {
+            "git push \\\n  --force": "ask",
+            "git reset \\\n  --hard": "ask",
+            "git push origin \\\n  main": "deny",
+            "git push \\\n  origin dev": None,
+        })
+
+    def test_heredocs(self):
+        self.assert_decisions(["dev", "main"], {
+            "cat > notes.md <<'EOF'\ngit push origin main\nEOF": None,
+            "cat <<EOF\nDon't git push origin main\nEOF": None,
+            "cat <<-EOF\n\tgit push origin main\n\tEOF": None,
+            "cat <<EOF > a && git push origin main\ntext\nEOF": "deny",
+            "cat <<EOF\ntext\nEOF\ngit push origin main": "deny",
+            "cat <<EOF\nEOF\ngit push origin main": "deny",
+            "cat <<< EOF\ngit push origin main\nEOF": "deny",
         })
 
     def test_on_dev(self):
@@ -149,6 +194,8 @@ class GitGuardTest(unittest.TestCase):
             "gh pr create --repo original/project --title x": "ask",
             "gh pr create -R github.com/original/project": "ask",
             "gh pr create -Roriginal/project": "ask",
+            "gh pr create \\\n  --title x \\\n  --repo original/project": "ask",
+            "gh pr create \\\n  --title x \\\n  --repo me/fork": None,
             "gh pr -R original/project new": "ask",
             "GH_REPO=original/project gh pr create": "ask",
             "git push && gh pr create --repo original/project": "ask",

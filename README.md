@@ -117,7 +117,7 @@ Claude can overlook an instruction, but it can't skip a hook. The git guard chec
 | Delete stashed work: `git stash drop`, `git stash clear` | Asks first |
 | Open a PR with `gh pr create` to someone else's repo, or from a fork without specifying `--repo` | Asks first |
 
-The guard is a safety net, not a security boundary. It doesn't see Git commands inside scripts, aliases or `bash -c` strings, or PRs opened with `gh api`. Commands you run in your own terminal aren't affected.
+The guard is a safety net, not a security boundary. It doesn't see Git commands inside scripts, aliases, heredocs or `bash -c` strings, or PRs opened with `gh api`. Commands you run in your own terminal aren't affected.
 
 To run the tests:
 
