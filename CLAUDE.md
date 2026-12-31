@@ -32,6 +32,7 @@ Choose a route before starting. If it is unclear which one fits, ask.
 6. After a merge to `main`, update `dev` as in step 2 and push it.
 7. Never force-push to `main`. Do not delete branches or rewrite history without asking.
 8. In a fork, never open a PR to the original project without asking. Confirm each one separately, showing the target repo, title and description. Always name the target with `--repo`, because `gh pr create` may default to the original project.
+9. In `git push` and `gh` commands, write the repo, branch and PR number out instead of using shell variables, and run each push and merge as its own command: hooks and permission prompts show the command before the shell expands it.
 
 ## Code: readable and scalable
 
