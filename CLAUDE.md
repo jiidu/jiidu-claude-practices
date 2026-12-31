@@ -51,6 +51,7 @@ Choose a route before starting. If it is unclear which one fits, ask.
 ## Testing
 
 - Test every change before committing: run the project's tests, linters and build. If there are no tests, verify it another way, such as running the program or comparing results before and after.
+- If only README files change, do not run unit tests or any other tests.
 - Write tests for new logic when the project has a test framework.
 - Test browser code with Playwright when you judge it necessary, for example when behaviour or layout changes, but not for a typo fix. Install it if it is needed and missing.
 - In larger changes, measure performance before and after in the same way and environment, using what matters in the project (e.g. run time, memory, load time, bundle size). Report both numbers, and explain or fix any clear slowdown.
