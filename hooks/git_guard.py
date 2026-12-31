@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """PreToolUse hook that guards the GitHub flow described in CLAUDE.md.
 
-It also asks before git commands that throw away uncommitted work, and before
-opening a PR to a repository that is not the user's own.
+It also asks before git commands that throw away uncommitted work, before
+opening a PR to a repository that is not the user's own, and before merging a PR
+or deleting a repository.
 
 Reads the pending Bash call as JSON from stdin and answers with a permission
 decision. It catches mistakes, not deliberate evasion: git commands hidden in
@@ -339,9 +340,17 @@ def is_own_repository(name, directory):
 
 
 def check_gh(arguments, environment, directory):
-    if positional_arguments(arguments, REPO_OPTIONS)[:2] not in (["pr", "create"], ["pr", "new"]):
-        return None
+    subcommand = positional_arguments(arguments, REPO_OPTIONS)[:2]
+    if subcommand == ["pr", "merge"]:
+        return ASK, "This merges a PR. The repo owner decides when to merge."
+    if subcommand == ["repo", "delete"]:
+        return ASK, "This deletes a whole repository on GitHub."
+    if subcommand in (["pr", "create"], ["pr", "new"]):
+        return check_pr_target(arguments, environment, directory)
+    return None
 
+
+def check_pr_target(arguments, environment, directory):
     target = named_repository(arguments) or environment.get("GH_REPO")
     if target:
         if is_own_repository(target, directory):

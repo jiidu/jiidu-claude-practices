@@ -203,6 +203,15 @@ class GitGuardTest(unittest.TestCase):
             "gh pr list": None,
         })
 
+    def test_merging_and_deleting_on_github(self):
+        self.assert_pr_decisions({"nameWithOwner": "me/project", "isFork": False}, {
+            "gh pr merge 1 --merge": "ask",
+            "gh pr -R me/project merge 1": "ask",
+            "gh repo delete me/project --yes": "ask",
+            "gh pr checks 1": None,
+            "gh repo view me/project": None,
+        })
+
     def test_pr_without_a_named_target(self):
         command = "gh pr create --title x"
         own = {"nameWithOwner": "me/project", "isFork": False}
