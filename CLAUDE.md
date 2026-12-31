@@ -24,11 +24,11 @@ Choose a route before starting. If it is unclear which one fits, ask.
 - **Larger change:** own branch → PR → `dev` → PR → `main`. A change is larger if it will not be finished in one session, changes the structure, a data format or a major dependency, is an experiment that may be discarded, or if `dev` already has other unfinished work.
 
 1. Never commit directly to `main`.
-2. Before starting, bring `dev` up to date with `main` (`git fetch`, then `git merge origin/main` if needed).
+2. Before starting, bring `dev` up to date: `git checkout dev && git pull --ff-only && git merge origin/main`.
 3. Small change: when ready and tested, commit to `dev`, push and open a PR to `main`.
 4. Larger change: branch from an up-to-date `origin/main` with a descriptive name (e.g. `feature/...`), so unfinished work in `dev` does not come along. Open the PR to `dev` only when the whole change is ready and tested; the actual review happens there. Once it is merged, open a PR `dev` → `main` right away.
 5. The repo owner reviews PRs. Do not merge one unless the user explicitly asks you to merge that particular change.
-6. After a merge to `main`, update `dev`: `git checkout dev && git merge origin/main && git push`.
+6. After a merge to `main`, update `dev` as in step 2 and push it.
 7. Never force-push to `main`. Do not delete branches or rewrite history without asking.
 8. In a fork, never open a PR to the original project without asking. Confirm each one separately, showing the target repo, title and description. Always name the target with `--repo`, because `gh pr create` may default to the original project.
 
