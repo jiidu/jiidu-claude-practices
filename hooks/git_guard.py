@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """PreToolUse hook that guards the GitHub flow described in CLAUDE.md.
 
-It also asks before git commands that throw away uncommitted work, and before
-opening a PR to a repository that is not the user's own.
+It also asks before git commands that throw away uncommitted work, before
+opening a PR to a repository that is not the user's own, and before merging a PR
+or deleting a repository.
 
 Reads the pending Bash call as JSON from stdin and answers with a permission
 decision. It catches mistakes, not deliberate evasion: git commands hidden in
-scripts, aliases or `bash -c` strings are not recognised.
+scripts, aliases, heredocs or `bash -c` strings are not recognised.
 """
 
 import json
@@ -25,6 +26,28 @@ ASK = "ask"
 COMMAND_SEPARATORS = ";&|()\n"
 ENV_ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 
+# A backslash at the end of a line, unless it is itself escaped.
+LINE_CONTINUATION = re.compile(r"(?<!\\)((?:\\\\)*)\\\n")
+# Group 3 is the rest of the first line, which still belongs to the command.
+HEREDOC = re.compile(
+    r"(?<!<)<<-?[ \t]*(['\"]?)(\w+)\1([^\n]*)\n(?:.*?\n)?\t*\2[ \t]*(?=\n|$)", re.DOTALL
+)
+# Group 1 is the file name, when it is attached to the operator.
+REDIRECTION = re.compile(r"^\d*(?:>>|>|<)(.*)$", re.DOTALL)
+
+SHELL_KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!", "{"}
+# Programs that run another command, and their options that take a value.
+WRAPPERS = {
+    "command": set(),
+    "env": {"-u", "--unset", "-C", "--chdir"},
+    "exec": {"-a"},
+    "nice": {"-n", "--adjustment"},
+    "nohup": set(),
+    "sudo": {"-u", "--user", "-g", "--group", "-D", "--chdir"},
+    "time": {"-f", "--format", "-o", "--output"},
+    "timeout": {"-k", "--kill-after", "-s", "--signal"},
+}
+
 GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 PUSH_OPTIONS_WITH_VALUE = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
 NEW_BRANCH_OPTIONS = {"-b", "-B", "-c", "-C", "--create", "--force-create", "--orphan"}
@@ -38,6 +61,8 @@ DISCARDS_CHANGES = (ASK, "This throws away uncommitted changes, which git cannot
 
 def split_commands(command_line):
     """Split a shell command line into simple commands, each a list of words."""
+    command_line = HEREDOC.sub(r"\3", command_line)
+    command_line = LINE_CONTINUATION.sub(r"\1", command_line)
     lexer = shlex.shlex(command_line, posix=True, punctuation_chars=COMMAND_SEPARATORS)
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
@@ -45,7 +70,7 @@ def split_commands(command_line):
     try:
         words = list(lexer)
     except ValueError:
-        # Unbalanced quotes, e.g. in a heredoc: a rough split still finds git.
+        # Unbalanced quotes: a rough split still finds git.
         words = re.sub(r"([;&|()\n]+)", r" \1 ", command_line).split(" ")
 
     commands = [[]]
@@ -55,6 +80,46 @@ def split_commands(command_line):
         elif word:
             commands[-1].append(word)
     return [command for command in commands if command]
+
+
+def without_redirections(words):
+    kept = []
+    skip_next = False
+    for word in words:
+        redirection = REDIRECTION.match(word)
+        if skip_next:
+            skip_next = False
+        elif redirection:
+            skip_next = not redirection.group(1)
+        else:
+            kept.append(word)
+    return kept
+
+
+def unwrap(words):
+    """Return the variables set for a command, and the command without its prefixes.
+
+    Prefixes are shell keywords, variables and wrappers, as in `then A=1 sudo git push`.
+    """
+    variables = {}
+    while words:
+        if ENV_ASSIGNMENT.match(words[0]):
+            name, value = words[0].split("=", 1)
+            variables[name] = value
+            words = words[1:]
+        elif words[0] in SHELL_KEYWORDS:
+            words = words[1:]
+        elif os.path.basename(words[0]) in WRAPPERS:
+            wrapper = os.path.basename(words[0])
+            words = words[1:]
+            while words and words[0].startswith("-"):
+                words = words[2:] if words[0] in WRAPPERS[wrapper] else words[1:]
+            if wrapper == "timeout":
+                # The duration comes before the command.
+                words = words[1:]
+        else:
+            break
+    return variables, words
 
 
 def has_short_flag(arguments, letter):
@@ -140,7 +205,9 @@ def check_push(arguments, repository):
 
     # The first positional argument is the remote, the rest are refspecs.
     refspecs = positional_arguments(arguments, PUSH_OPTIONS_WITH_VALUE)[1:]
-    targets = push_targets(refspecs, repository.branch)
+    # With --tags and no refspecs, git pushes the tags but not the current branch.
+    only_tags = "--tags" in arguments and not refspecs
+    targets = set() if only_tags else push_targets(refspecs, repository.branch)
     if {"--all", "--branches", "--mirror"} & set(arguments):
         targets |= {name for name in PROTECTED_BRANCHES if repository.has_branch(name)}
     protected_targets = ", ".join(sorted(targets & PROTECTED_BRANCHES))
@@ -273,9 +340,17 @@ def is_own_repository(name, directory):
 
 
 def check_gh(arguments, environment, directory):
-    if positional_arguments(arguments, REPO_OPTIONS)[:2] not in (["pr", "create"], ["pr", "new"]):
-        return None
+    subcommand = positional_arguments(arguments, REPO_OPTIONS)[:2]
+    if subcommand == ["pr", "merge"]:
+        return ASK, "This merges a PR. The repo owner decides when to merge."
+    if subcommand == ["repo", "delete"]:
+        return ASK, "This deletes a whole repository on GitHub."
+    if subcommand in (["pr", "create"], ["pr", "new"]):
+        return check_pr_target(arguments, environment, directory)
+    return None
 
+
+def check_pr_target(arguments, environment, directory):
     target = named_repository(arguments) or environment.get("GH_REPO")
     if target:
         if is_own_repository(target, directory):
@@ -311,11 +386,8 @@ def evaluate(command_line, directory):
     repositories = {}
     findings = []
     for words in split_commands(command_line):
-        environment = dict(os.environ)
-        while words and ENV_ASSIGNMENT.match(words[0]):
-            name, value = words[0].split("=", 1)
-            environment[name] = value
-            words = words[1:]
+        variables, words = unwrap(without_redirections(words))
+        environment = {**os.environ, **variables}
         if not words:
             continue
         if words[0] == "cd" and len(words) > 1:

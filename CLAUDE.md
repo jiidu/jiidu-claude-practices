@@ -10,6 +10,7 @@ These instructions apply to every project. Read them before making any changes. 
   - This is not to hide the use of AI, which is practically self-evident nowadays. The mention is just clutter.
   - Mentioning Claude is fine when it is the actual subject, as in a `CLAUDE.md` file.
 - Never add secrets (keys, passwords, `.env`) or personal information (email, phone number, address, private file paths) to code, files, commits, PRs or issues. Use environment variables for secrets. If something like a support email is really needed, show exactly what would be added and where, and get the user's clear confirmation first.
+- In personal and public repos, commit with the user's GitHub noreply address. If `git config user.email` shows another address or none, ask before committing.
 - Always develop in English: commits, PRs, issues, code, comments and developer documentation, even if earlier commits are in another language. This does not affect the language of replies to the user.
 - Commit message: a short subject line that says what changed, a blank line, then bullet points explaining why and how. Follow the style of the repo's earlier commits.
 - One logical change per commit. Do not mix formatting and functional changes.
@@ -24,13 +25,14 @@ Choose a route before starting. If it is unclear which one fits, ask.
 - **Larger change:** own branch → PR → `dev` → PR → `main`. A change is larger if it will not be finished in one session, changes the structure, a data format or a major dependency, is an experiment that may be discarded, or if `dev` already has other unfinished work.
 
 1. Never commit directly to `main`.
-2. Before starting, bring `dev` up to date with `main` (`git fetch`, then `git merge origin/main` if needed).
+2. Before starting, bring `dev` up to date: `git checkout dev && git pull --ff-only && git merge origin/main`.
 3. Small change: when ready and tested, commit to `dev`, push and open a PR to `main`.
 4. Larger change: branch from an up-to-date `origin/main` with a descriptive name (e.g. `feature/...`), so unfinished work in `dev` does not come along. Open the PR to `dev` only when the whole change is ready and tested; the actual review happens there. Once it is merged, open a PR `dev` → `main` right away.
 5. The repo owner reviews PRs. Do not merge one unless the user explicitly asks you to merge that particular change.
-6. After a merge to `main`, update `dev`: `git checkout dev && git merge origin/main && git push`.
+6. After a merge to `main`, update `dev` as in step 2 and push it.
 7. Never force-push to `main`. Do not delete branches or rewrite history without asking.
 8. In a fork, never open a PR to the original project without asking. Confirm each one separately, showing the target repo, title and description. Always name the target with `--repo`, because `gh pr create` may default to the original project.
+9. In `git push` and `gh` commands, write the repo, branch and PR number out instead of using shell variables, and run each push and merge as its own command: hooks and permission prompts show the command before the shell expands it.
 
 ## Code: readable and scalable
 
