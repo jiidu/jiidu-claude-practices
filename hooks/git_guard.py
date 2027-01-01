@@ -2,8 +2,8 @@
 """PreToolUse hook that guards the GitHub flow described in CLAUDE.md.
 
 It also asks before git commands that throw away uncommitted work, before
-opening a PR to a repository that is not the user's own, and before merging a PR
-or deleting a repository.
+opening or merging a PR in a repository that is not the user's own, and before
+deleting a repository.
 
 Reads the pending Bash call as JSON from stdin and answers with a permission
 decision. It catches mistakes, not deliberate evasion: git commands hidden in
@@ -53,6 +53,8 @@ PUSH_OPTIONS_WITH_VALUE = {"-o", "--push-option", "--repo", "--receive-pack", "-
 NEW_BRANCH_OPTIONS = {"-b", "-B", "-c", "-C", "--create", "--force-create", "--orphan"}
 
 REPO_OPTIONS = ("--repo", "-R")
+# Group 1 is the repository of a PR given as a URL.
+PR_URL = re.compile(r"^(https?://[^/]+/[^/]+/[^/]+)/pull/\d+")
 # Leaves room for the other checks within the 10 s hook timeout in the README.
 GH_TIMEOUT_SECONDS = 4
 
@@ -342,30 +344,43 @@ def is_own_repository(name, directory):
 def check_gh(arguments, environment, directory):
     subcommand = positional_arguments(arguments, REPO_OPTIONS)[:2]
     if subcommand == ["pr", "merge"]:
-        return ASK, "This merges a PR. The repo owner decides when to merge."
+        return check_pr_merge(arguments, environment, directory)
     if subcommand == ["repo", "delete"]:
         return ASK, "This deletes a whole repository on GitHub."
     if subcommand in (["pr", "create"], ["pr", "new"]):
-        return check_pr_target(arguments, environment, directory)
+        return check_pr_target("opens", arguments, environment, directory)
     return None
 
 
-def check_pr_target(arguments, environment, directory):
+def check_pr_merge(arguments, environment, directory):
+    # A PR given as a URL decides the repository, whatever --repo says.
+    urls = [PR_URL.match(argument) for argument in positional_arguments(arguments, REPO_OPTIONS)]
+    targets = [url.group(1) for url in urls if url]
+    for target in targets:
+        if not is_own_repository(target, directory):
+            return ASK, f"This merges a PR in {target}, which is not your own repo."
+    if targets:
+        return None
+    return check_pr_target("merges", arguments, environment, directory)
+
+
+def check_pr_target(action, arguments, environment, directory):
+    """Ask if the PR that a command opens or merges is not in the user's own repository."""
     target = named_repository(arguments) or environment.get("GH_REPO")
     if target:
         if is_own_repository(target, directory):
             return None
-        return ASK, f"This opens a PR to {target}, which is not your own repo."
+        return ASK, f"This {action} a PR in {target}, which is not your own repo."
 
     # Without --repo, gh may pick the original project of a fork as the target.
     description = run_gh(directory, "repo", "view", "--json", "nameWithOwner,isFork")
     if not description:
-        return ASK, "Could not find out which repo this PR goes to. Name it with --repo."
+        return ASK, "Could not find out which repo this PR is in. Name it with --repo."
     repository = json.loads(description)
     if repository["isFork"]:
-        return ASK, "This repo is a fork, so the PR may go to the original project. Name the target with --repo."
+        return ASK, "This repo is a fork, so the PR may be in the original project. Name the target with --repo."
     if not is_own_repository(repository["nameWithOwner"], directory):
-        return ASK, f"This opens a PR to {repository['nameWithOwner']}, which is not your own repo."
+        return ASK, f"This {action} a PR in {repository['nameWithOwner']}, which is not your own repo."
     return None
 
 
