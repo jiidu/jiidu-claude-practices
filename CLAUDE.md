@@ -48,6 +48,12 @@ Choose a route before starting. If it is unclear which one fits, ask.
 - Leave no dead code, commented-out code or debug output.
 - Add a dependency only when it brings a clear benefit.
 
+## User interfaces
+
+- Keep each view clear and simple: show only what its main task needs, and put the rest behind menus, dialogs, tabs or separate views instead of crowding one page.
+- Fit app views on the screen without scrolling, also on a small phone and on its side. Long texts and lists may scroll or be split into pages.
+- Check the layout from screenshots at phone and desktop sizes before committing.
+
 ## Testing
 
 - Test every change before committing: run the project's tests, linters and build. If there are no tests, verify it another way, such as running the program or comparing results before and after.
