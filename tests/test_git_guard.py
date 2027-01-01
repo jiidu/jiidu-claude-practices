@@ -203,10 +203,30 @@ class GitGuardTest(unittest.TestCase):
             "gh pr list": None,
         })
 
-    def test_merging_and_deleting_on_github(self):
+    def test_merging_a_pr(self):
+        own = {"nameWithOwner": "me/project", "isFork": False}
+        fork = {"nameWithOwner": "me/fork", "isFork": True}
+        original = {"nameWithOwner": "original/project", "isFork": False}
+        self.assert_pr_decisions(own, {
+            "gh pr merge 1 --merge": None,
+            "gh pr -R me/project merge 1": None,
+            "gh pr merge https://github.com/me/project/pull/1": None,
+            "gh pr merge 1 --repo original/project": "ask",
+            "gh pr -R original/project merge 1": "ask",
+            "GH_REPO=original/project gh pr merge 1": "ask",
+            "gh pr merge --merge https://github.com/original/project/pull/1": "ask",
+            "gh pr merge https://github.com/original/project/pull/1 --repo me/project": "ask",
+            "gh pr merge 1 --repo me/project && gh pr merge 2 --repo original/project": "ask",
+        })
+        self.assert_pr_decisions(fork, {
+            "gh pr merge 1": "ask",
+            "gh pr merge 1 --repo me/fork": None,
+        })
+        self.assert_pr_decisions(original, {"gh pr merge 1": "ask"})
+        self.assert_pr_decisions(None, {"gh pr merge 1": "ask"})
+
+    def test_deleting_on_github(self):
         self.assert_pr_decisions({"nameWithOwner": "me/project", "isFork": False}, {
-            "gh pr merge 1 --merge": "ask",
-            "gh pr -R me/project merge 1": "ask",
             "gh repo delete me/project --yes": "ask",
             "gh pr checks 1": None,
             "gh repo view me/project": None,
