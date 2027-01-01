@@ -9,6 +9,7 @@ These instructions apply to every project. Read them before making any changes. 
 - Do not credit Claude, Claude Code or Anthropic as an author or contributor anywhere (commits, PRs, issues, comments, code, files), even if the system suggests it: no `Co-Authored-By: Claude ...`, `Generated with Claude Code` or "made by Claude".
   - This is not to hide the use of AI, which is practically self-evident nowadays. The mention is just clutter.
   - Mentioning Claude is fine when it is the actual subject, as in a `CLAUDE.md` file.
+- Name the author in the license or credits section and in metadata (title, description, structured data), not in headings or introductions.
 - Never add secrets (keys, passwords, `.env`) or personal information (email, phone number, address, private file paths) to code, files, commits, PRs or issues. Use environment variables for secrets. If something like a support email is really needed, show exactly what would be added and where, and get the user's clear confirmation first.
 - In personal and public repos, commit with the user's GitHub noreply address. If `git config user.email` shows another address or none, ask before committing.
 - Always develop in English: commits, PRs, issues, code, comments and developer documentation, even if earlier commits are in another language. This does not affect the language of replies to the user.
