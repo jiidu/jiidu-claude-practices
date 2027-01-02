@@ -38,16 +38,18 @@ Choose a route before starting. If it is unclear which one fits, ask.
 ## Code: readable and scalable
 
 - Write code a human can understand by reading it: descriptive names, one thing per line, sensible indentation, nothing condensed or "minified".
-- Follow the project's existing style, and run its formatter after your changes. If it has none, suggest one that suits the language, such as Prettier for web projects.
+- Follow the project's existing style, and run its formatter and linter after your changes. If it has none, suggest ones that suit the language, such as Prettier and ESLint for web projects. The linter should at least find unused code, undefined names and empty `catch` blocks, and run in CI.
 - README files do not need to follow these formatting and code rules, because they are written for people.
-- Keep functions short and focused on a single task.
+- Build in modules: each file has one clear job, and each function one task. As rough limits, split a file of code at about 500 lines and a function at about 60; data files may be longer.
+- When splitting existing code, only move it, in a commit of its own, and show that nothing was lost or changed (e.g. compare the parsed statements, and the program's behaviour before and after).
 - No magic numbers: name constants and explain where the value comes from.
 - Comment why, not what: the intent, a constraint or a surprising choice that the code does not show.
 - Keep data, logic, view and I/O separate, so that each can change and grow without touching the others.
 - Avoid repetition unless it is very well justified, for example when sharing would couple parts that should stay independent or be clearly harder to read; then say why in a comment. Use the project's existing functions, share logic as soon as it is needed a second time, put differing values in a table or parameters, and remove repetition from code you are changing. Do not build abstractions for needs that do not exist yet.
-- Validate input at system boundaries (user, network, files), and do not swallow exceptions silently.
+- Validate input at system boundaries (user, network, files), and do not swallow exceptions silently: if an error can be skipped, a comment in the `catch` says why.
 - Leave no dead code, commented-out code or debug output.
-- Add a dependency only when it brings a clear benefit.
+- Add a dependency only when it brings a clear benefit. Keep Dependabot alerts and security updates on in every repo.
+- Load large data when it is needed, not all at the start.
 
 ## User interfaces
 
@@ -61,6 +63,7 @@ Choose a route before starting. If it is unclear which one fits, ask.
 - If only README files change, do not run unit tests or any other tests.
 - Write tests for new logic when the project has a test framework.
 - Test browser code with Playwright when you judge it necessary, for example when behaviour or layout changes, but not for a typo fix. Install it if it is needed and missing.
+- Tests must not be heard: run them without sound on the user's computer, still testing that the audio code works. Chromium takes `--mute-audio`, Firefox the preference `media.volume_scale` as `0.0`, and `PULSE_SERVER=/dev/null` cuts off any program on Linux.
 - In larger changes, measure performance before and after in the same way and environment, using what matters in the project (e.g. run time, memory, load time, bundle size). Report both numbers, and explain or fix any clear slowdown.
 - Report honestly what was tested and what was not.
 

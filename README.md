@@ -42,9 +42,10 @@ There is research behind this too. [A 2026 study](https://arxiv.org/abs/2602.119
 ## The practices in short
 
 - **Readable code first.** Descriptive names, short functions and comments that explain why.
+- **Modular code.** Each file has one clear job, and a linter finds what is left unused.
 - **Don't repeat yourself** without a very good reason, and don't build abstractions nobody needs yet.
 - **Clear, simple views.** What doesn't fit goes behind menus, dialogs or tabs, not onto the same page.
-- **Test before you commit,** and be honest about what wasn't tested.
+- **Test before you commit,** silently, and be honest about what wasn't tested.
 - **Measure performance** before and after larger changes.
 - **No secrets or personal information** without your clear confirmation.
 - **A human reviews every PR.** Nothing goes straight to `main`.
